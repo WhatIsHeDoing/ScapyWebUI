@@ -22,23 +22,36 @@ def index():
     return render_template("index.html")
 
 
+def trace_with_scapy(domain: str) -> tuple[str, list[tuple[str, str]]]:
+    """Traces the route to a domain, returning its dot graph and the hops taken.
+
+    Scapy sends its probes through raw sockets, which only root may open, and the graph
+    looks up each hop's AS number over whois. Tests replace this function, so they cover
+    how the app handles a trace without needing either.
+    """
+    # http://scapy.readthedocs.io/en/latest/usage.html#tcp-traceroute-2
+    result, _ = traceroute([domain], dport=[80, 443], maxttl=20, retry=-2)
+    dot = result.graph(string=True)
+
+    # Project simple details of the routes taken.
+    routes = [(tcp.dst, ip.sprintf("%dst%:%sport%")) for tcp, ip in result]
+
+    return dot, routes
+
+
 @app.route("/api/traceroute/<domain>")
 def trace_route(domain):
     """Performs a trace route and returns the SVG graph."""
     if not DOMAIN_PATTERN.match(domain):
         abort(400, description="Invalid domain name.")
 
-    # http://scapy.readthedocs.io/en/latest/usage.html#tcp-traceroute-2
     # Return the cached domain if it exists.
     if domain in cached_trace_routes:
         return cached_trace_routes[domain]
 
-    # Run trace route.
-    result, _ = traceroute([domain], dport=[80, 443], maxttl=20, retry=-2)
+    dot, routes = trace_with_scapy(domain)
 
-    # Convert to a dot graph, then render as SVG via graphviz.
-    dot = result.graph(string=True)
-
+    # Render the dot graph as SVG via graphviz.
     svg = subprocess.run(
         ["dot", "-Tsvg"],  # noqa: S603, S607
         input=dot,
@@ -46,9 +59,6 @@ def trace_route(domain):
         text=True,
         check=True,
     ).stdout
-
-    # Project simple details of the routes taken.
-    routes = [(tcp.dst, ip.sprintf("%dst%:%sport%")) for tcp, ip in result]
 
     # Cache and return the result.
     result = json.dumps({"graph": svg, "routes": routes})
