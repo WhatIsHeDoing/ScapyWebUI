@@ -10,6 +10,7 @@ ignorePaths:
     - uv.lock
 ignoreWords:
     - assumeyes
+    - autouse
     - biomejs
     - chromedriver
     - darrenhickling
@@ -17,11 +18,13 @@ ignoreWords:
     - devel
     - dport
     - duckduckgo
+    - gaierror
     - graphviz
     - justfile
     - matplotlib
     - maxttl
     - nmap
+    - NONAME
     - noninteractive
     - pyproject
     - pytest
