@@ -1,45 +1,50 @@
+name: Dependabot auto-approve
+
+# pull_request, not pull_request_target: the build runs Dependabot's code, so its
+# token stays read-only, and only the merge job, which runs no code from the pull
+# request, is granted write access. GitHub honours a permissions key that raises
+# the token on a pull_request event from Dependabot.
 # https://docs.github.com/en/code-security/dependabot/working-with-dependabot/automating-dependabot-with-github-actions#automatically-approving-a-pull-request
+on: pull_request
+
 env:
     CI: 1
 
+permissions:
+    contents: read
+
+concurrency:
+    group: ${{ github.workflow }}-${{ github.ref }}
+    cancel-in-progress: true
+
 jobs:
-    dependabot:
+    ci:
         if: github.event.pull_request.user.login == 'dependabot[bot]'
         runs-on: ubuntu-24.04
+        timeout-minutes: 15
 
         steps:
-            - name: Fetch the Dependabot metadata
-              uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98
-              with:
-                  github-token: "${{ secrets.GITHUB_TOKEN }}"
-
             - name: Checkout
-              uses: actions/checkout@v7.0.1
+              uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+              with:
+                  persist-credentials: false
 
             - name: Install pnpm
-              uses: pnpm/action-setup@v6.1.1
+              uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
             - name: Install uv
-              uses: astral-sh/setup-uv@v10.3.3
+              uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+              with:
+                  version: 0.13.10
 
             # https://just.systems/man/en/github-actions.html
             - name: Install Just
-              uses: extractions/setup-just@v4
+              uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4.0.0
+              with:
+                  just-version: 1.59.0
 
             - name: Install dependencies
               run: just install
-
-            - name: Run biome migrate after upgrade
-              if: contains(steps.dependabot-metadata.outputs.dependency-names, '@biomejs/biome')
-              run: |
-                  pnpm biome migrate --fix
-                  if ! git diff --quiet; then
-                      git config user.name "github-actions[bot]"
-                      git config user.email "github-actions[bot]@users.noreply.github.com"
-                      git add -A
-                      git commit -m "chore: run biome migrate after upgrade"
-                      git push
-                  fi
 
             - name: Lint
               run: just lint
@@ -47,21 +52,20 @@ jobs:
             - name: Spellcheck
               run: just spellcheck
 
-            - env:
-                  GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
-                  PR_URL: ${{github.event.pull_request.html_url}}
-              name: Approve the Dependabot PR
-              run: gh pr review --approve "$PR_URL"
+    auto-merge:
+        needs: ci
+        if: github.event.pull_request.user.login == 'dependabot[bot]'
+        runs-on: ubuntu-24.04
+        timeout-minutes: 10
+        permissions:
+            contents: write
+            pull-requests: write
 
-            - env:
-                  GH_TOKEN: ${{secrets.GITHUB_TOKEN}}
-                  PR_URL: ${{github.event.pull_request.html_url}}
-              name: Merge and delete the branch
-              run: gh pr merge --squash --delete-branch "$PR_URL"
-
-name: Dependabot auto-approve
-on: pull_request
-
-permissions:
-    contents: write
-    pull-requests: write
+        steps:
+            - name: Approve and merge the Dependabot PR
+              run: |
+                  gh pr review --approve "$PR_URL"
+                  gh pr merge --squash --delete-branch "$PR_URL"
+              env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  PR_URL: ${{ github.event.pull_request.html_url }}
