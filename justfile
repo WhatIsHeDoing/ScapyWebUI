@@ -16,6 +16,11 @@ run:
 test_interactive:
     pytest --headed
 
+# 🧪 Runs the tests that need root, because Scapy's traceroute opens raw sockets.
+[group("test")]
+test_root:
+    sudo uv run pytest -m root
+
 # 🚨 Linting all files.
 [group("lint")]
 lint: lint_actions lint_nodejs lint_python
