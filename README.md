@@ -20,10 +20,13 @@ Open a terminal and run [Just]. The `sudo` used in the command is often required
 
 ## 🧪 Test
 
-Whilst the web app is running, open a separate terminal and run the integration test suite with `just test`.
+Run the integration test suite with `just test`, which `just ci` also runs.
 This uses [Playwright] headless browser tests to verify the UI works as expected.
+The suite serves the app itself on a free port and swaps Scapy's traceroute for a fake, so it needs neither a running app nor root.
 You can see these in a browser using `just test_interactive`.
 Screenshots of successful tests are stored in the [`screenshots`](/screenshots/) directory.
+
+`just test_root` runs the one test of the real traceroute, under `sudo`, since Scapy opens raw sockets and looks up each hop's network over whois.
 
 [Flask]: https://flask.palletsprojects.com/
 [Just]: https://just.systems/

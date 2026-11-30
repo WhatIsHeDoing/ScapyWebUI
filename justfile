@@ -5,16 +5,21 @@ default:
     @just --choose
 
 # 👷 Runs a CI build.
-ci: install lint spellcheck
+ci: install lint spellcheck test
 
 # 👟 Runs the app!
 run:
     sudo uv run app/main.py
 
+# 🧪 Runs the browser tests headless, without root, serving the app in-process.
+[group("test")]
+test:
+    uv run pytest
+
 # 🧪 Runs unit tests interactively.
 [group("test")]
 test_interactive:
-    pytest --headed
+    uv run pytest --headed
 
 # 🧪 Runs the tests that need root, because Scapy's traceroute opens raw sockets.
 [group("test")]
