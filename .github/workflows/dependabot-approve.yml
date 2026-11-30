@@ -43,6 +43,17 @@ jobs:
               with:
                   just-version: 1.59.0
 
+            # just lint runs the workflow linters, which float at Homebrew's latest release, as on a Mac's
+            # Brewfile. The runner image carries Homebrew in /home/linuxbrew but leaves it off PATH, so its bin
+            # folder joins $GITHUB_PATH. HOMEBREW_NO_ANALYTICS stops brew reporting each install to Homebrew.
+            - name: Install actionlint, pinact and zizmor
+              env:
+                  HOMEBREW_NO_ANALYTICS: "1"
+              run: |
+                  eval "$(/home/linuxbrew/.linuxbrew/bin/brew shellenv)"
+                  timeout 300 brew install actionlint pinact zizmor
+                  echo "$HOMEBREW_PREFIX/bin" >> "$GITHUB_PATH"
+
             - name: Install dependencies
               run: just install
 
