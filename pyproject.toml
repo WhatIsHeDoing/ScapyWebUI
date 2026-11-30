@@ -14,6 +14,10 @@ dependencies = [
     "scapy==2.8.0",
 ]
 
+[tool.pytest]
+# The tests import the app as `app.main`, so the repository root joins sys.path.
+pythonpath = ["."]
+
 [tool.ruff]
 target-version = "py314"
 
