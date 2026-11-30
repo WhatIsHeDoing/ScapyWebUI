@@ -18,7 +18,14 @@ test_interactive:
 
 # 🚨 Linting all files.
 [group("lint")]
-lint: lint_nodejs lint_python
+lint: lint_actions lint_nodejs lint_python
+
+# 🚨 Linting GitHub Actions workflows. Needs actionlint, zizmor and pinact from Homebrew.
+[group("lint")]
+lint_actions:
+    actionlint
+    zizmor --no-progress .github/workflows/
+    pinact run --fix=false --no-api
 
 # 🚨 Linting Node.js files.
 [group("lint")]
