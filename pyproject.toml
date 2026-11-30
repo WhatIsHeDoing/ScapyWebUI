@@ -15,8 +15,14 @@ dependencies = [
 ]
 
 [tool.pytest]
+# A plain run leaves out the tests that need root; `just test_root` runs them.
+addopts = ["-m", "not root"]
+markers = [
+    "root: needs root, because Scapy's traceroute opens raw sockets",
+]
 # The tests import the app as `app.main`, so the repository root joins sys.path.
 pythonpath = ["."]
+strict = true
 
 [tool.ruff]
 target-version = "py314"
