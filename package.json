@@ -24,7 +24,7 @@
     "homepage": "https://github.com/WhatIsHeDoing/ScapyWebUI#readme",
     "packageManager": "pnpm@10.28.2",
     "devDependencies": {
-        "@biomejs/biome": "2.5.15",
-        "cspell": "10.4.0"
+        "@biomejs/biome": "2.6.8",
+        "cspell": "10.5.1"
     }
 }
